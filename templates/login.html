@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-page-wrapper">
+    <div class="auth-card animate-scale-in">
+        <div class="auth-tabs">
+            <button class="auth-tab-btn {% if active_tab == 'login' or not active_tab %}active{% endif %}"
+                onclick="switchAuthTab('login')">Sign In</button>
+            <button class="auth-tab-btn {% if active_tab == 'register' %}active{% endif %}"
+                onclick="switchAuthTab('register')">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <div class="auth-form-container {% if active_tab == 'login' or not active_tab %}active{% endif %}"
+            id="login-form-container">
+            <h2 class="auth-form-title">Welcome Back</h2>
+            <p class="auth-form-subtitle">Login to get personalized recommendations and rate movies.</p>
+
+            <form action="{{ url_for('login') }}" method="POST" class="auth-form">
+                <input type="hidden" name="action" value="login">
+
+                <div class="form-group">
+                    <label for="login-username"><i class="fas fa-user"></i> Username</label>
+                    <input type="text" id="login-username" name="username" placeholder="Enter your username"
+                        value="{{ prefilled_username or '' }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-password"><i class="fas fa-lock"></i> Password</label>
+                    <input type="password" id="login-password" name="password" placeholder="Enter your password"
+                        required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+            </form>
+            <div class="auth-footer">
+                <p>New to CineMatch? <a href="#" onclick="switchAuthTab('register')">Create an account</a></p>
+                <div class="test-credentials">
+                    <p><b>Admin credentials for testing:</b></p>
+                    <p>Username: <code>admin</code> | Password: <code>admin123</code></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Register Form -->
+        <div class="auth-form-container {% if active_tab == 'register' %}active{% endif %}"
+            id="register-form-container">
+            <h2 class="auth-form-title">Join CineMatch</h2>
+            <p class="auth-form-subtitle">Create an account to track your watchlist and build your movie profile.</p>
+
+            <form action="{{ url_for('login') }}" method="POST" class="auth-form">
+                <input type="hidden" name="action" value="register">
+
+                <div class="form-group">
+                    <label for="register-username"><i class="fas fa-user"></i> Choose Username</label>
+                    <input type="text" id="register-username" name="username" placeholder="Enter username (min 5 chars)"
+                        required minlength="5">
+                </div>
+
+                <div class="form-group">
+                    <label for="register-email"><i class="fas fa-envelope"></i> Email Address</label>
+                    <input type="email" id="register-email" name="email" placeholder="Enter your email address"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="register-password"><i class="fas fa-lock"></i> Password</label>
+                    <input type="password" id="register-password" name="password" placeholder="Create a secure password"
+                        required minlength="8">
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+            </form>
+            <div class="auth-footer">
+                <p>Already have an account? <a href="#" onclick="switchAuthTab('login')">Sign in here</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchAuthTab(tab) {
+        // Remove active class from buttons and containers
+        document.querySelectorAll('.auth-tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.auth-form-container').forEach(form => form.classList.remove('active'));
+
+        if (tab === 'login') {
+            document.querySelectorAll('.auth-tab-btn')[0].classList.add('active');
+            document.getElementById('login-form-container').classList.add('active');
+        } else {
+            document.querySelectorAll('.auth-tab-btn')[1].classList.add('active');
+            document.getElementById('register-form-container').classList.add('active');
+        }
+    }
+</script>
+{% endblock %}

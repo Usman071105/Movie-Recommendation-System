@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="preferences-wrapper animate-fade-in">
+    <div class="preferences-container">
+        <!-- Header -->
+        <div class="preferences-header">
+            <div class="preferences-icon">
+                <i class="fas fa-sliders-h"></i>
+            </div>
+            <h1 class="preferences-title">What kind of movies do you love?</h1>
+            <p class="preferences-subtitle">Choose your favorite genres so we can personalize your movie recommendations.</p>
+            <p class="preferences-hint">Select all that apply — pick as many as you like!</p>
+        </div>
+
+        <!-- Genre Selection Form -->
+        <form method="POST" action="{{ url_for('setup_preferences') }}" id="preferences-form">
+            <div class="genre-grid">
+                {% set genre_icons = {
+                    'Action': 'fas fa-bolt',
+                    'Adventure': 'fas fa-compass',
+                    'Comedy': 'fas fa-face-laugh-beam',
+                    'Family': 'fas fa-people-roof',
+                    'Romance': 'fas fa-heart-pulse',
+                    'Horror': 'fas fa-skull',
+                    'Thriller': 'fas fa-ghost',
+                    'Sci-Fi': 'fas fa-user-astronaut',
+                    'Animation': 'fas fa-wand-magic-sparkles',
+                    'Drama': 'fas fa-theater-masks',
+                    'Fantasy': 'fas fa-dragon',
+                    'Crime': 'fas fa-handcuffs',
+                    'Mystery': 'fas fa-magnifying-glass'
+                } %}
+                {% set genre_colors = {
+                    'Action': '#E50914',
+                    'Adventure': '#3498db',
+                    'Comedy': '#F4D03F',
+                    'Family': '#2ecc71',
+                    'Romance': '#E91E63',
+                    'Horror': '#8E44AD',
+                    'Thriller': '#2C3E50',
+                    'Sci-Fi': '#9b59b6',
+                    'Animation': '#FF9800',
+                    'Drama': '#26A69A',
+                    'Fantasy': '#1abc9c',
+                    'Crime': '#e67e22',
+                    'Mystery': '#95a5a6'
+                } %}
+                {% set genre_descs = {
+                    'Action': 'Explosions, fights & stunts',
+                    'Adventure': 'Quests, journeys & discovery',
+                    'Comedy': 'Laughs, jokes & humor',
+                    'Family': 'Movies for all generations',
+                    'Romance': 'Love, passion & heart',
+                    'Horror': 'Scary, spooky & creatures',
+                    'Thriller': 'Suspense, tension & turns',
+                    'Sci-Fi': 'Tech, outer space & future',
+                    'Animation': 'Artistic, colorful & hand-drawn',
+                    'Drama': 'Real life, conflicts & feelings',
+                    'Fantasy': 'Magic, beasts & wonderlands',
+                    'Crime': 'Robbery, mystery solving & cops',
+                    'Mystery': 'Puzzles, secrets & hidden truth'
+                } %}
+
+                {% for genre in all_genres %}
+                    <label class="genre-card {% if genre in selected %}genre-card-selected{% endif %}" 
+                           for="genre-{{ genre }}"
+                           style="--genre-color: {{ genre_colors[genre] or '#E50914' }};">
+                        <input type="checkbox" 
+                               name="genres" 
+                               value="{{ genre }}" 
+                               id="genre-{{ genre }}"
+                               {% if genre in selected %}checked{% endif %}
+                               onchange="toggleGenreCard(this)">
+                        <div class="genre-card-icon" style="color: {{ genre_colors[genre] or '#E50914' }};">
+                            <i class="{{ genre_icons[genre] or 'fas fa-film' }}"></i>
+                        </div>
+                        <div class="genre-card-name">{{ genre }}</div>
+                        <div class="genre-card-desc">{{ genre_descs[genre] or 'Explore this category' }}</div>
+                        <div class="genre-card-check">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </label>
+                {% endfor %}
+            </div>
+
+            <!-- Selection Counter -->
+            <div class="preferences-counter" id="preferences-counter">
+                <span id="selected-count">{{ selected|length }}</span> genre(s) selected
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="preferences-actions">
+                <button type="submit" class="btn btn-primary btn-large preferences-submit" id="preferences-submit">
+                    <i class="fas fa-check"></i> Save My Preferences & Get Started
+                </button>
+                <a href="{{ url_for('index') }}" class="preferences-skip">
+                    <i class="fas fa-forward"></i> Skip for now
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.preferences-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 100px 20px 60px;
+    background: radial-gradient(ellipse at top, #1a0a0a 0%, #0a0a0a 60%);
+}
+
+.preferences-container {
+    max-width: 1000px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.preferences-header {
+    text-align: center;
+    margin-bottom: 48px;
+}
+
+.preferences-icon {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #E50914, #b0060f);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    font-size: 32px;
+    color: white;
+    box-shadow: 0 0 40px rgba(229, 9, 20, 0.4);
+}
+
+.preferences-title {
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 800;
+    color: var(--text-primary);
+    margin: 0 0 12px;
+}
+
+.preferences-subtitle {
+    font-size: 18px;
+    color: var(--text-secondary);
+    margin: 0 0 8px;
+}
+
+.preferences-hint {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin: 0;
+}
+
+.genre-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+.genre-card {
+    position: relative;
+    background: rgba(255,255,255,0.04);
+    border: 2px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 28px 20px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+    user-select: none;
+}
+
+.genre-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--genre-color, #E50914), transparent);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    border-radius: 14px;
+}
+
+.genre-card:hover {
+    border-color: var(--genre-color, #E50914);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+}
+
+.genre-card:hover::before {
+    opacity: 0.08;
+}
+
+.genre-card-selected {
+    border-color: var(--genre-color, #E50914) !important;
+    background: rgba(255,255,255,0.08) !important;
+    box-shadow: 0 0 0 2px var(--genre-color, #E50914), 0 12px 32px rgba(0,0,0,0.4);
+    transform: translateY(-2px);
+}
+
+.genre-card-selected::before {
+    opacity: 0.15 !important;
+}
+
+.genre-card input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.genre-card-icon {
+    font-size: 36px;
+    margin-bottom: 12px;
+    transition: transform 0.2s ease;
+}
+
+.genre-card:hover .genre-card-icon {
+    transform: scale(1.15);
+}
+
+.genre-card-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+}
+
+.genre-card-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.genre-card-check {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 18px;
+    color: var(--genre-color, #E50914);
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    transform: scale(0.5);
+}
+
+.genre-card-selected .genre-card-check {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.preferences-counter {
+    text-align: center;
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+    padding: 10px 20px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 20px;
+    display: inline-block;
+    width: 100%;
+}
+
+.preferences-counter #selected-count {
+    color: #E50914;
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.preferences-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.preferences-submit {
+    min-width: 280px;
+    font-size: 16px;
+    padding: 16px 32px;
+}
+
+.preferences-skip {
+    color: var(--text-muted);
+    font-size: 13px;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.2s ease;
+}
+
+.preferences-skip:hover {
+    color: var(--text-secondary);
+}
+</style>
+
+<script>
+function toggleGenreCard(checkbox) {
+    const card = checkbox.closest('.genre-card');
+    if (checkbox.checked) {
+        card.classList.add('genre-card-selected');
+    } else {
+        card.classList.remove('genre-card-selected');
+    }
+    updateCounter();
+}
+
+function updateCounter() {
+    const checked = document.querySelectorAll('.genre-card input[type="checkbox"]:checked');
+    const countEl = document.getElementById('selected-count');
+    if (countEl) countEl.textContent = checked.length;
+}
+
+// Initialize counter on load
+document.addEventListener('DOMContentLoaded', updateCounter);
+</script>
+{% endblock %}

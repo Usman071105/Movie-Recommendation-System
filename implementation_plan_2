@@ -1,0 +1,210 @@
+# Netflix-Inspired Movie Recommendation System — Full Upgrade
+
+## Overview
+
+The project already has a solid Flask + SQLite + Scikit-learn foundation with 50 movies, a recommendation engine, authentication, a dashboard, and admin panel. This plan upgrades it into a **production-ready, Netflix-inspired system** matching all 17 requirements in the request.
+
+---
+
+## What's Already Built (Preserved)
+
+- Flask app, SQLite DB, recommendation engine (TF-IDF + cosine similarity)
+- User auth (register/login/logout/session), admin panel
+- Hero banner, horizontal slider sections, movie cards
+- Search with autocomplete, movie detail page, star rating system
+- Watch history, dashboard, CSV/PDF report export
+
+---
+
+## What Needs to Be Added / Upgraded
+
+### 1. Dataset Expansion (50 → 120+ movies)
+The current dataset has 50 movies with **no OTT platform data** and **no trailer URLs**.
+
+**Changes:**
+- Rewrite `generate_dataset.py` with 120+ movies across all genres
+- Add `ott_platforms` and `trailer_url` fields per movie
+- Add `runtime` field (currently `duration`)
+- Fix broken banner/poster URLs to use verified TMDB paths
+- Fix the `release_year: 2045` bug in Dune Part Two
+
+### 2. Database Schema Upgrade
+Missing tables: `user_preferences` (genre onboarding).
+
+**Changes to `database.py`:**
+- Add `user_preferences` table (`user_id`, `genre`, `selected_at`)
+- Add `has_completed_onboarding` column to `users` table
+- Add functions: `save_user_preferences()`, `get_user_preferences()`, `mark_onboarding_complete()`
+- Movies table stays CSV-based (no schema change needed)
+
+### 3. First-Login Genre Onboarding
+New page shown after first login only.
+
+**New files:**
+- `templates/onboarding.html` — beautiful genre selection grid
+- Route `/onboarding` in `app.py`
+- Route `/onboarding/save` (POST) to save preferences
+- Redirect new users to onboarding after first login
+- "Skip" option and "Update Preferences" button in dashboard
+
+### 4. Homepage Expansion
+Add more genre sections and pass more data.
+
+**Changes to `app.py` index route:**
+- Add: `family_movies`, `horror_movies`, `romance_movies`, `animation_movies`, `drama_movies`, `crime_movies`
+- Add: `because_you_watched` section (based on most recently watched movie)
+- Add: `top_picks` section (genre-matched using user preferences)
+
+**Changes to `templates/index.html`:**
+- Add new slider sections for all new genre categories
+- Add "Because You Watched..." section with dynamic movie title
+- Add "Top Picks For You" (based on saved genre preferences)
+
+### 5. OTT Platform Feature
+**Changes to `generate_dataset.py`:**
+- Add `ott_platforms` field per movie (comma-separated, e.g. `"Netflix,Amazon Prime Video"`)
+- Add `trailer_url` field per movie (YouTube embed URLs)
+
+**Changes to `templates/movie_detail.html`:**
+- Add "NOW STREAMING ON" section with styled platform pills
+- Add platform icons (using emoji or styled CSS badges)
+- Add trailer button that opens YouTube in a modal or new tab
+- Show "Currently unavailable for streaming" if no platforms
+
+**Changes to `recommendation.py`:**
+- Add `ott_platforms` and `trailer_url` to data loading/cleaning
+
+### 6. Enhanced Movie Detail Page
+**Changes to `templates/movie_detail.html`:**
+- OTT streaming section with platform icons
+- Trailer button (watch trailer)
+- Improved cast display
+
+### 7. Improved Movie Cards
+**Changes to `templates/index.html` and `movie_detail.html`:**
+- Add runtime/duration display on cards
+- Add genre tags on cards in hover overlay
+- Play button animation on hover
+
+### 8. Updated Recommendation Engine
+**Changes to `recommendation.py`:**
+- Add `get_recommendations_by_genre_preferences()` method for genre-based recs
+- Add `get_because_you_watched()` method
+- Incorporate `ott_platforms` in data handling
+
+### 9. Enhanced Dashboard
+**Changes to `templates/dashboard.html`:**
+- Show saved genre preferences with edit option
+- Show "Update Preferences" button linking to onboarding page
+
+### 10. UI/CSS Enhancements
+**Changes to `static/css/styles.css`:**
+- OTT platform badge styles
+- Onboarding page styles (genre selection grid, checkboxes)
+- Trailer modal styles
+- Enhanced hover animations (play button overlay)
+- Platform logo/icon pill styles
+
+### 11. JavaScript Updates
+**Changes to `static/js/main.js`:**
+- Trailer modal open/close logic
+- Onboarding genre selection toggle
+
+---
+
+## Proposed Changes
+
+### Dataset Layer
+
+#### [MODIFY] [generate_dataset.py](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/generate_dataset.py)
+- Expand to 120+ movies across all requested genres
+- Add `ott_platforms`, `trailer_url` fields
+- Fix all TMDB poster/banner URLs to verified working ones
+- Include all requested example movies (John Wick, Avatar, Interstellar, etc.)
+
+---
+
+### Backend Layer
+
+#### [MODIFY] [database.py](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/database.py)
+- Add `user_preferences` table
+- Add `has_onboarded` column to `users`
+- Add preference CRUD functions
+
+#### [MODIFY] [recommendation.py](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/recommendation.py)
+- Handle new `ott_platforms` and `trailer_url` columns
+- Add `get_recommendations_for_genres()` method
+- Add `get_because_you_watched()` method
+
+#### [MODIFY] [app.py](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/app.py)
+- Add `/onboarding` GET and POST routes
+- Expand index route with genre-filtered sections
+- Redirect first-time users to onboarding after login
+- Update movie_detail route to handle trailer_url and ott_platforms
+
+---
+
+### Template Layer
+
+#### [NEW] [onboarding.html](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/templates/onboarding.html)
+- Beautiful genre selection grid with checkboxes
+- Skip and Save buttons
+
+#### [MODIFY] [index.html](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/templates/index.html)
+- Add new genre slider sections (Family, Horror, Romance, Animation, Drama, Crime)
+- Add "Because You Watched..." section
+- Add "Top Picks For You" section
+
+#### [MODIFY] [movie_detail.html](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/templates/movie_detail.html)
+- Add OTT streaming section
+- Add trailer modal/button
+- Improve cast and crew display
+
+#### [MODIFY] [dashboard.html](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/templates/dashboard.html)
+- Add genre preferences display
+- Add "Update Preferences" button
+
+---
+
+### Frontend Layer
+
+#### [MODIFY] [styles.css](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/static/css/styles.css)
+- OTT platform badge styles
+- Onboarding page styles
+- Trailer modal styles
+- Enhanced play button animation on card hover
+
+#### [MODIFY] [main.js](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/static/js/main.js)
+- Trailer modal functionality
+- Onboarding genre multi-select logic
+
+---
+
+## Verification Plan
+
+### Automated Checks
+- Run `python generate_dataset.py` to verify CSV generation with new columns
+- Start Flask server: `python app.py`
+
+### Manual Verification
+1. Register a new user → verify redirect to onboarding page
+2. Select genres → verify saved in SQLite `user_preferences`
+3. Homepage loads with 12+ slider sections populated
+4. Click a movie → verify OTT platforms display, trailer button works
+5. Rate a movie → verify star ratings save and update average
+6. Admin login → verify admin panel loads correctly
+7. Dashboard shows genre preferences and watch history
+8. Search with empty query → redirects to home (not "no results")
+
+---
+
+## Open Questions
+
+> [!IMPORTANT]
+> **OTT Platform Logos**: The requirement asks for OTT platform logos/icons. Since no external logo images are guaranteed to load, I will use styled CSS text badges with distinctive colors (Netflix red, Amazon blue, Disney+ dark blue, etc.) + emoji icons. This avoids broken image URLs. Should I also attempt to load official OTT logos from CDN URLs?
+
+> [!NOTE]
+> **Trailer URLs**: I will use official YouTube trailer URLs (e.g., `https://www.youtube.com/watch?v=...`). The trailer button will open in a new tab or a modal iframe. Since embedding YouTube in iframes requires `embed` URLs, I will use `youtube.com/embed/VIDEO_ID` format.
+
+> [!NOTE]
+> **Database reset**: The existing `database.db` will need a schema migration (adding `user_preferences` table and `has_onboarded` column). I will handle this gracefully using `ALTER TABLE IF NOT EXISTS` and `CREATE TABLE IF NOT EXISTS` — existing data will not be lost.

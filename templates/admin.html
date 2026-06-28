@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-wrapper container animate-fade-in">
+    <div class="admin-header">
+        <h1>Admin Control Panel</h1>
+        <p>Overview of CineMatch system usage, database catalog statistics, and active users.</p>
+    </div>
+
+    <!-- Admin Metrics Row -->
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-icon"><i class="fas fa-users text-red"></i></div>
+            <div class="metric-info">
+                <h3>Total Registered Users</h3>
+                <span class="metric-val">{{ total_users }}</span>
+            </div>
+        </div>
+        
+        <div class="metric-card">
+            <div class="metric-icon"><i class="fas fa-film text-red"></i></div>
+            <div class="metric-info">
+                <h3>Catalog Movies Count</h3>
+                <span class="metric-val">{{ total_movies }}</span>
+            </div>
+        </div>
+        
+        <div class="metric-card">
+            <div class="metric-icon"><i class="fas fa-star text-red"></i></div>
+            <div class="metric-info">
+                <h3>Total User Ratings</h3>
+                <span class="metric-val">{{ total_ratings }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tables Layout Section -->
+    <div class="admin-tables-grid">
+        
+        <!-- Table 1: Most Rated Movies -->
+        <div class="admin-table-box">
+            <h2><i class="fas fa-trophy text-red"></i> Most Rated Movies</h2>
+            <div class="table-responsive">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Movie</th>
+                            <th>Release</th>
+                            <th>Genre</th>
+                            <th>Rating Counts</th>
+                            <th>Avg Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if most_rated %}
+                            {% for m in most_rated %}
+                                <tr onclick="window.location.href='{{ url_for('movie_detail', movie_id=m.movie_id) }}'" class="clickable-row">
+                                    <td><strong>{{ m.title }}</strong></td>
+                                    <td>{{ m.release_year }}</td>
+                                    <td><span class="table-genre-cell">{{ m.genres }}</span></td>
+                                    <td class="text-center font-bold text-red">{{ m.rating_count }}</td>
+                                    <td class="text-center"><i class="fas fa-star text-gold"></i> {{ m.current_avg }}</td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="empty-table-cell">No ratings have been submitted yet.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Table 2: User Statistics -->
+        <div class="admin-table-box">
+            <h2><i class="fas fa-user-edit text-red"></i> Registered Users</h2>
+            <div class="table-responsive">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Date Joined</th>
+                            <th>Total Ratings</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if users %}
+                            {% for u in users %}
+                                <tr>
+                                    <td>#{{ u.id }}</td>
+                                    <td><strong>{{ u.username }}</strong></td>
+                                    <td>{{ u.email if u.email else 'N/A' }}</td>
+                                    <td>{{ u.created_at[:10] }}</td>
+                                    <td class="text-center font-bold">{{ u.ratings_count }} ratings</td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="empty-table-cell">No registered users found.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Genres Distribution Info -->
+    <div class="admin-genres-box">
+        <h2><i class="fas fa-tags text-red"></i> Movie Catalog Genre Breakdown (Top 5)</h2>
+        <div class="admin-genres-grid">
+            {% for pg in popular_genres %}
+                <div class="genre-stat-card">
+                    <span class="genre-stat-name">{{ pg.genre }}</span>
+                    <span class="genre-stat-count">{{ pg.count }} movies</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

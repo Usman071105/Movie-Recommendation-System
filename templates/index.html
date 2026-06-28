@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="homepage-wrapper">
+
+    <!-- Search Results Section (Displays only if user searches) -->
+    {% if search_results is defined and search_results is not none %}
+        <section class="search-results-section container animate-fade-in" style="padding-top: 100px; padding-bottom: 60px;">
+            <h2 class="section-title">
+                Search Results for <span class="highlight">"{{ query or '' }}"</span> 
+                {% if category and category != 'all' %}(in {{ category }}){% endif %}
+            </h2>
+            
+            {% if search_results %}
+                <div class="movie-grid">
+                    {% for movie in search_results %}
+                        <div class="movie-card" onclick="window.location.href='{{ url_for('movie_detail', movie_id=movie.movie_id) }}'">
+                            <div class="movie-poster-container">
+                                <img
+                                    src="{{ movie.poster_url }}"
+                                    alt="{{ movie.title }}"
+                                    class="movie-poster"
+                                    onerror="this.src='/static/images/default-poster.jpg'"
+                                >
+                                <div class="imdb-badge"><i class="fas fa-star text-gold"></i> {{ movie.imdb_rating }}</div>
+                                
+                                <div class="hover-actions-overlay">
+                                    <div class="hover-header">
+                                        <h4 class="hover-title">{{ movie.title }}</h4>
+                                        <p class="hover-genres">{{ movie.genres }}</p>
+                                    </div>
+                                    <div class="hover-body">
+                                        <p class="hover-desc">{{ movie.overview[:90] if movie.overview else movie.description[:90] }}...</p>
+                                    </div>
+                                    <div class="hover-footer">
+                                        <button class="hover-btn hover-btn-primary" onclick="event.stopPropagation(); window.location.href='{{ url_for('movie_detail', movie_id=movie.movie_id) }}'"><i class="fas fa-info-circle"></i> Info</button>
+                                        <button class="hover-btn hover-btn-secondary" onclick="event.stopPropagation(); openQuickRateModal({{ movie.movie_id }}, '{{ movie.title|replace("'", "\\'") }}')"><i class="fas fa-star text-gold"></i> Rate</button>
+                                        <button class="hover-btn hover-btn-secondary" onclick="event.stopPropagation(); window.location.href='{{ url_for('movie_detail', movie_id=movie.movie_id) }}#similar'"><i class="fas fa-compress-arrows-alt"></i> Similar</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="movie-card-info">
+                                <h3 class="card-title">{{ movie.title }}</h3>
+                                <div class="card-meta-line">
+                                    <span>{{ movie.release_year }}</span>
+                                    <span>{{ movie.duration }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="no-results">
+                    <i class="fas fa-search-minus"></i>
+                    <p>No movies matched your search criteria. Try a different search category.</p>
+                    <a href="{{ url_for('index') }}" class="btn btn-primary">Back to Home</a>
+                </div>
+            {% endif %}
+        </section>
+    
+    {% else %}
+    
+        <!-- 1. Hero Blockbuster Banner -->
+        {% if hero_movie %}
+            <section class="hero-banner">
+                <div class="hero-backdrop" style="background-image: url('{{ hero_movie.banner_url }}');"></div>
+                <div class="hero-content container animate-slide-up">
+                    <span class="hero-badge">Featured Movie</span>
+                    <h1 class="hero-title">{{ hero_movie.title }}</h1>
+                    <div class="hero-meta">
+                        <span class="hero-rating"><i class="fas fa-star"></i> {{ hero_movie.imdb_rating }} IMDb</span>
+                        <span class="hero-year"><i class="far fa-calendar-alt"></i> {{ hero_movie.release_year }}</span>
+                        <span class="hero-duration"><i class="far fa-clock"></i> {{ hero_movie.duration }}</span>
+                        <span class="hero-genres"><i class="fas fa-film"></i> {{ hero_movie.genres }}</span>
+                    </div>
+                    <p class="hero-description">{{ hero_movie.overview[:180] if hero_movie.overview else hero_movie.description[:180] }}...</p>
+                    <div class="hero-actions">
+                        <a href="{{ url_for('movie_detail', movie_id=hero_movie.movie_id) }}" class="btn btn-primary btn-large">
+                            <i class="fas fa-info-circle"></i> More Info
+                        </a>
+                        <button onclick="openQuickRateModal({{ hero_movie.movie_id }}, '{{ hero_movie.title|replace("'", "\\'") }}')" class="btn btn-secondary btn-large">
+                            <i class="fas fa-star"></i> Rate This
+                        </button>
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+
+        <!-- Helper Macro for Slider Rows -->
+        {% macro render_slider_row(title_text, movie_list, icon_class) %}
+            {% if movie_list %}
+                <section class="movie-section">
+                    <h2 class="section-title"><i class="{{ icon_class }} text-red"></i> {{ title_text }}</h2>
+                    <div class="slider-container">
+                        <button class="slider-btn slider-btn-left" onclick="slideLeft(this)"><i class="fas fa-chevron-left"></i></button>
+                        <div class="slider-track">
+                            {% for movie in movie_list %}
+                                <div class="movie-card" onclick="window.location.href='{{ url_for('movie_detail', movie_id=movie.movie_id) }}'">
+                                    <div class="movie-poster-container">
+                                        <img
+                                            src="{{ movie.poster_url }}"
+                                            alt="{{ movie.title }}"
+                                            class="movie-poster"
+                                            onerror="this.src='/static/images/default-poster.jpg'"
+                                        >
+                                        <div class="imdb-badge"><i class="fas fa-star text-gold"></i> {{ movie.imdb_rating }}</div>
+                                        
+                                        <div class="hover-actions-overlay">
+                                            <div class="hover-header">
+                                                <h4 class="hover-title">{{ movie.title }}</h4>
+                                                <p class="hover-genres">{{ movie.genres }}</p>
+                                            </div>
+                                            <div class="hover-body">
+                                                <p class="hover-desc">{{ movie.overview[:75] if movie.overview else movie.description[:75] }}...</p>
+                                            </div>
+                                            <div class="hover-footer">
+                                                <button class="hover-btn hover-btn-primary" onclick="event.stopPropagation(); window.location.href='{{ url_for('movie_detail', movie_id=movie.movie_id) }}'"><i class="fas fa-info-circle"></i> Info</button>
+                                                <button class="hover-btn hover-btn-secondary" onclick="event.stopPropagation(); openQuickRateModal({{ movie.movie_id }}, '{{ movie.title|replace("'", "\\'") }}')"><i class="fas fa-star text-gold"></i> Rate</button>
+                                                <button class="hover-btn hover-btn-secondary" onclick="event.stopPropagation(); window.location.href='{{ url_for('movie_detail', movie_id=movie.movie_id) }}#similar'"><i class="fas fa-compress-arrows-alt"></i> Similar</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="movie-card-info">
+                                        <h3 class="card-title">{{ movie.title }}</h3>
+                                        <div class="card-meta-line">
+                                            <span>{{ movie.release_year }}</span>
+                                            <span>{{ movie.duration }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <button class="slider-btn slider-btn-right" onclick="slideRight(this)"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </section>
+            {% endif %}
+        {% endmacro %}
+
+        <!-- Render All Dynamic Homepage Sections -->
+        {% for section in homepage_sections %}
+            {{ render_slider_row(section.title, section.movies, section.icon) }}
+        {% endfor %}
+
+    {% endif %}
+
+</div>
+{% endblock %}

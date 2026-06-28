@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-wrapper container animate-fade-in" style="padding-top: 100px; padding-bottom: 60px;">
+    
+    <!-- Profile Welcome Row -->
+    <div class="dashboard-header-row" style="margin-bottom: 30px;">
+        <div class="welcome-box">
+            <h1>Welcome to your Dashboard, <span class="highlight">{{ current_user.username }}</span></h1>
+            <p>Email: <span style="color: var(--text-muted);">{{ user_email if user_email else 'Not provided' }}</span></p>
+            <p>Here you can view your ratings, check out automated recommendations, and download activity reports.</p>
+        </div>
+        
+        <!-- Reports Download buttons -->
+        <div class="reports-box">
+            <span class="report-label"><i class="fas fa-file-export"></i> Download Report:</span>
+            <div class="report-buttons">
+                <a href="{{ url_for('download_report', format_type='csv') }}" class="btn btn-secondary">
+                    <i class="fas fa-file-csv"></i> CSV Format
+                </a>
+                <a href="{{ url_for('download_report', format_type='pdf') }}" class="btn btn-secondary">
+                    <i class="fas fa-file-pdf text-red"></i> PDF Format
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Onboarding Preferences Section -->
+    <div class="preferences-block-box" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 24px; margin-bottom: 30px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;">
+        <div>
+            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-sliders-h text-red"></i> Onboarding Genre Preferences</h3>
+            {% if user_prefs %}
+                <div class="genre-badge-list" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;">
+                    {% for gp in user_prefs %}
+                        <span class="genre-badge" style="background: rgba(229, 9, 20, 0.15); border: 1px solid #E50914; color: #fff; font-weight: 600;">{{ gp }}</span>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: var(--text-muted); font-size: 14px;">You haven't selected any genre preferences yet.</p>
+            {% endif %}
+        </div>
+        <div>
+            <a href="{{ url_for('setup_preferences') }}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
+                <i class="fas fa-edit"></i> Update Onboarding Preferences
+            </a>
+        </div>
+    </div>
+
+    <!-- Metrics Cards Grid -->
+    <div class="metrics-grid" style="margin-bottom: 40px;">
+        <!-- Card 1: Total Rated -->
+        <div class="metric-card">
+            <div class="metric-icon"><i class="fas fa-star-half-alt text-red"></i></div>
+            <div class="metric-info">
+                <h3>Total Movies Rated</h3>
+                <span class="metric-val">{{ total_rated }}</span>
+            </div>
+        </div>
+        
+        <!-- Card 2: Favorite Genres Chart Box -->
+        <div class="metric-card span-two-cols">
+            <div class="genre-chart-container">
+                <h3><i class="fas fa-chart-pie text-red"></i> Favorite Genres (Based on Ratings)</h3>
+                
+                {% if favorite_genres %}
+                    <div class="genre-chart">
+                        {% for fg in favorite_genres %}
+                            <div class="genre-chart-row">
+                                <span class="genre-name">{{ fg.genre }}</span>
+                                <div class="genre-bar-wrapper">
+                                    <div class="genre-bar-fill" style="width: {{ fg.percentage }}%;"></div>
+                                </div>
+                                <span class="genre-percentage">{{ fg.percentage }}%</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="no-chart-data">Rate at least 1 movie to start analyzing your favorite genres!</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Personalized Recommendations for Dashboard -->
+    <section class="dashboard-section" style="margin-bottom: 50px;">
+        <h2 class="section-title"><i class="fas fa-magic text-red"></i> Recommendations for You</h2>
+        {% if personalized_recs %}
+            <div class="recommendations-row">
+                {% for movie in personalized_recs %}
+                    <div class="movie-card" onclick="window.location.href='{{ url_for('movie_detail', movie_id=movie.movie_id) }}'">
+                        <div class="movie-poster-container">
+                            <img
+                                src="{{ movie.poster_url }}"
+                                alt="{{ movie.title }}"
+                                class="movie-poster"
+                                onerror="this.src='/static/images/default-poster.jpg'"
+                            >
+                            <div class="imdb-badge"><i class="fas fa-star text-gold"></i> {{ movie.imdb_rating }}</div>
+                            <div class="hover-actions-overlay">
+                                <div class="hover-header">
+                                    <h4 class="hover-title">{{ movie.title }}</h4>
+                                    <p class="hover-genres">{{ movie.genres }}</p>
+                                </div>
+                                <div class="hover-body">
+                                    <p class="hover-desc">{{ movie.overview[:75] if movie.overview else movie.description[:75] }}...</p>
+                                </div>
+                                <div class="hover-footer">
+                                    <button class="hover-btn hover-btn-primary" onclick="event.stopPropagation(); window.location.href='{{ url_for('movie_detail', movie_id=movie.movie_id) }}'"><i class="fas fa-info-circle"></i> Info</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="movie-card-info">
+                             <h3 class="card-title">{{ movie.title }}</h3>
+                            <div class="card-meta-line">
+                                <span>{{ movie.release_year }}</span>
+                                <span>{{ movie.duration }}</span>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>No customized suggestions. Try searching and rating more movies!</p>
+        {% endif %}
+    </section>
+
+    <!-- Watch History & Ratings Split Layout -->
+    <div class="dashboard-split-grid">
+        
+        <!-- Left: Watch History -->
+        <div class="dashboard-block-box">
+            <h2 class="block-title"><i class="fas fa-history text-red"></i> Watch History</h2>
+            
+            {% if watched_movies %}
+                <div class="list-container">
+                    {% for wm in watched_movies %}
+                        <div class="list-item" onclick="window.location.href='{{ url_for('movie_detail', movie_id=wm.movie_id) }}'">
+                            <div class="list-item-poster">
+                                <img
+                                    src="{{ wm.poster_url }}"
+                                    alt="{{ wm.title }}"
+                                    class="movie-poster"
+                                    onerror="this.src='/static/images/default-poster.jpg'"
+                                >
+                            </div>
+                            <div class="list-item-details">
+                                <h4>{{ wm.title }}</h4>
+                                <span class="list-item-meta">{{ wm.release_year }} &bull; {{ wm.genres }}</span>
+                                <span class="list-item-time">Watched: {{ wm.watched_at if wm.watched_at else wm.timestamp }}</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-block">
+                    <p>Your watch history is currently empty.</p>
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- Right: Rating History -->
+        <div class="dashboard-block-box">
+            <h2 class="block-title"><i class="fas fa-heart text-red"></i> Ratings History</h2>
+            
+            {% if rated_movies %}
+                <div class="list-container">
+                    {% for rm in rated_movies %}
+                        <div class="list-item" onclick="window.location.href='{{ url_for('movie_detail', movie_id=rm.movie_id) }}'">
+                            <div class="list-item-poster">
+                                <img
+                                    src="{{ rm.poster_url }}"
+                                    alt="{{ rm.title }}"
+                                    class="movie-poster"
+                                    onerror="this.src='/static/images/default-poster.jpg'"
+                                >
+                            </div>
+                            <div class="list-item-details">
+                                <h4>{{ rm.title }}</h4>
+                                <span class="list-item-meta">{{ rm.release_year }} &bull; {{ rm.genres }}</span>
+                                <div class="list-item-stars">
+                                    <span class="user-score"><i class="fas fa-star"></i> {{ rm.user_rating }} / 5</span>
+                                    <span class="list-item-time">Rated on: {{ rm.rated_at[:10] }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-block">
+                    <p>You haven't rated any movies yet.</p>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

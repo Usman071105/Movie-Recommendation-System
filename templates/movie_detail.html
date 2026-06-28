@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="movie-detail-wrapper animate-fade-in">
+    <!-- Breadcrumb -->
+    <div class="container" style="padding-top: 80px; position: relative; z-index: 10;">
+        <div class="detail-breadcrumb">
+            <a href="{{ url_for('index') }}"><i class="fas fa-arrow-left"></i> Back to Catalog</a>
+        </div>
+    </div>
+
+    <!-- Cinematic Widescreen Header Banner -->
+    <div class="movie-hero"
+         style="
+            background-image:
+            linear-gradient(
+                rgba(0,0,0,0.65),
+                rgba(0,0,0,0.95)
+            ),
+            url('{{ movie.banner_url if movie.banner_url else "/static/images/default-banner.jpg" }}');
+         ">
+        <div class="detail-banner-content">
+            <div class="container">
+                <div class="detail-header-flex">
+                    <!-- Left: Large Poster overlay -->
+                    <div class="detail-banner-poster">
+                        <img
+                            src="{{ movie.poster_url }}"
+                            alt="{{ movie.title }}"
+                            class="movie-poster"
+                            onerror="this.src='/static/images/default-poster.jpg'"
+                        >
+                    </div>
+                    
+                    <!-- Right: Title, Stats and Actions -->
+                    <div class="detail-header-text">
+                        <h1>{{ movie.title }}</h1>
+                        <div class="detail-banner-meta">
+                            <span class="detail-badge-imdb"><i class="fas fa-star"></i> {{ movie.imdb_rating }} IMDb</span>
+                            <span class="detail-badge-year">{{ movie.release_year }}</span>
+                            <span class="detail-badge-duration"><i class="far fa-clock"></i> {{ movie.duration }}</span>
+                            <span class="detail-badge-rating">
+                                <i class="fas fa-star text-gold"></i> 
+                                <span id="average-rating-display">{{ movie.avg_rating }}</span> / 5 
+                                (<span id="total-ratings-display">{{ movie.total_ratings }}</span> ratings)
+                            </span>
+                        </div>
+                        <div class="detail-header-actions">
+                            {% if movie.trailer_url %}
+                            <button onclick="openTrailerModal('{{ movie.trailer_url }}')" class="btn btn-primary btn-large">
+                                <i class="fas fa-play"></i> Watch Trailer
+                            </button>
+                            {% endif %}
+                            <a href="#similar" class="btn btn-secondary btn-large">
+                                <i class="fas fa-compress-arrows-alt"></i> More Like This
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main details split layout -->
+    <div class="container">
+        <div class="detail-main-layout">
+            <!-- Left: Description and Crew info -->
+            <div class="detail-overview-box">
+                <h2>Overview</h2>
+                <p>{{ movie.overview if movie.overview else movie.description }}</p>
+                
+                <div class="detail-cast-crew">
+                    <div class="crew-item">
+                        <b>Director</b>
+                        <span>{{ movie.director }}</span>
+                    </div>
+                    <div class="crew-item">
+                        <b>Starring</b>
+                        <span>{{ movie.cast }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Ratings widgets and Streaming details -->
+            <div class="detail-sidebar-box">
+                <!-- User Rating Section -->
+                <div class="sidebar-rating-section">
+                    <h3>Rate This Movie</h3>
+                    {% if current_user %}
+                        <div class="star-rating" data-movie-id="{{ movie.movie_id }}">
+                            <span class="star-interactive {% if user_rating >= 5 %}selected{% endif %}" data-value="5"><i class="fas fa-star"></i></span>
+                            <span class="star-interactive {% if user_rating >= 4 %}selected{% endif %}" data-value="4"><i class="fas fa-star"></i></span>
+                            <span class="star-interactive {% if user_rating >= 3 %}selected{% endif %}" data-value="3"><i class="fas fa-star"></i></span>
+                            <span class="star-interactive {% if user_rating >= 2 %}selected{% endif %}" data-value="2"><i class="fas fa-star"></i></span>
+                            <span class="star-interactive {% if user_rating >= 1 %}selected{% endif %}" data-value="1"><i class="fas fa-star"></i></span>
+                        </div>
+                        <p class="rating-status-text" id="rating-status-text">
+                            {% if user_rating > 0 %}
+                                You rated this: <b>{{ user_rating }} star(s)</b>
+                            {% else %}
+                                Click on a star to cast your vote.
+                            {% endif %}
+                        </p>
+                    {% else %}
+                        <div class="login-to-rate">
+                            <p style="font-size:12px; margin-bottom:10px;">Please sign in to rate this movie.</p>
+                            <a href="{{ url_for('login') }}" class="btn btn-primary btn-block"><i class="fas fa-sign-in-alt"></i> Sign In</a>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Genres List -->
+                <div class="sidebar-genres-section">
+                    <h3>Genres</h3>
+                    <div class="genre-badge-list">
+                        {% for genre in movie.genres.split(',') %}
+                            <span class="genre-badge">{{ genre.strip() }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Feature 5: NOW STREAMING ON -->
+                <div class="sidebar-ott-section">
+                    <h3>NOW STREAMING ON</h3>
+                    {% if movie.ott_platforms %}
+                        <div class="ott-platforms-list">
+                            {% for platform in movie.ott_platforms.split('|') %}
+                                {% set p = platform.strip() %}
+                                {% set p_logo = 'fas fa-play-circle' %}
+                                {% set p_color = '#E50914' %}
+                                
+                                {% if 'netflix' in p.lower() %}
+                                    {% set p_logo = 'fab fa-netflix' %}
+                                    {% set p_color = '#E50914' %}
+                                {% elif 'amazon' in p.lower() or 'prime' in p.lower() %}
+                                    {% set p_logo = 'fab fa-amazon' %}
+                                    {% set p_color = '#00A8E1' %}
+                                {% elif 'disney' in p.lower() or 'hotstar' in p.lower() %}
+                                    {% set p_logo = 'fab fa-disney' %}
+                                    {% set p_color = '#113CCF' %}
+                                {% elif 'hbo' in p.lower() or 'max' in p.lower() %}
+                                    {% set p_logo = 'fas fa-tv' %}
+                                    {% set p_color = '#6633CC' %}
+                                {% elif 'hulu' in p.lower() %}
+                                    {% set p_logo = 'fas fa-play-circle' %}
+                                    {% set p_color = '#1CE783' %}
+                                {% elif 'lionsgate' in p.lower() %}
+                                    {% set p_logo = 'fas fa-play-circle' %}
+                                    {% set p_color = '#F7A700' %}
+                                {% elif 'peacock' in p.lower() %}
+                                    {% set p_logo = 'fas fa-feather' %}
+                                    {% set p_color = '#4B9CD3' %}
+                                {% elif 'apple' in p.lower() %}
+                                    {% set p_logo = 'fab fa-apple' %}
+                                    {% set p_color = '#ffffff' %}
+                                {% endif %}
+
+                                <div class="ott-platform-badge" style="border-color: {{ p_color }}; background: linear-gradient(135deg, {{ p_color }}15, {{ p_color }}05);">
+                                    <span class="ott-platform-icon" style="color: {{ p_color }};">
+                                        <i class="{{ p_logo }}"></i>
+                                    </span>
+                                    <span class="ott-platform-name">✓ {{ p }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="ott-unavailable"><i class="fas fa-circle-exclamation"></i> Currently unavailable for streaming.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Similar Movies Row Section -->
+    <section class="similar-movies-section" id="similar">
+        <div class="container">
+            <h2 class="section-title"><i class="fas fa-compress-arrows-alt text-red"></i> More Like This</h2>
+        </div>
+        
+        {% if similar_movies %}
+            <div class="slider-container">
+                <button class="slider-btn slider-btn-left" onclick="slideLeft(this)"><i class="fas fa-chevron-left"></i></button>
+                <div class="slider-track">
+                    {% for sm in similar_movies %}
+                        <div class="movie-card" onclick="window.location.href='{{ url_for('movie_detail', movie_id=sm.movie_id) }}'">
+                            <div class="movie-poster-container">
+                                <img
+                                    src="{{ sm.poster_url }}"
+                                    alt="{{ sm.title }}"
+                                    class="movie-poster"
+                                    onerror="this.src='/static/images/default-poster.jpg'"
+                                >
+                                <div class="imdb-badge"><i class="fas fa-star text-gold"></i> {{ sm.imdb_rating }}</div>
+                                
+                                <div class="hover-actions-overlay">
+                                    <div class="hover-header">
+                                        <h4 class="hover-title">{{ sm.title }}</h4>
+                                        <p class="hover-genres">{{ sm.genres }}</p>
+                                    </div>
+                                    <div class="hover-body">
+                                        <p class="hover-desc">{{ sm.overview[:75] if sm.overview else sm.description[:75] }}...</p>
+                                    </div>
+                                    <div class="hover-footer">
+                                        <button class="hover-btn hover-btn-primary" onclick="event.stopPropagation(); window.location.href='{{ url_for('movie_detail', movie_id=sm.movie_id) }}'"><i class="fas fa-info-circle"></i> Info</button>
+                                        <button class="hover-btn hover-btn-secondary" onclick="event.stopPropagation(); openQuickRateModal({{ sm.movie_id }}, '{{ sm.title|replace('\'', '\\\'') }}')"><i class="fas fa-star text-gold"></i> Rate</button>
+                                        <button class="hover-btn hover-btn-secondary" onclick="event.stopPropagation(); window.location.href='{{ url_for('movie_detail', movie_id=sm.movie_id) }}#similar'"><i class="fas fa-compress-arrows-alt"></i> Similar</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="movie-card-info">
+                                <h3 class="card-title">{{ sm.title }}</h3>
+                                <div class="card-meta-line">
+                                    <span>{{ sm.release_year }}</span>
+                                    <span>{{ sm.duration }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <button class="slider-btn slider-btn-right" onclick="slideRight(this)"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        {% else %}
+            <div class="container">
+                <p class="no-similar" style="color:var(--text-muted); font-size: 13px; margin: 15px 0;">No similar titles cataloged.</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+<!-- Trailer Modal -->
+<div class="trailer-modal" id="trailer-modal" onclick="closeTrailerModal(event)">
+    <div class="trailer-modal-content">
+        <span class="trailer-modal-close" onclick="closeTrailerModal(event, true)">&times;</span>
+        <div class="iframe-container">
+            <iframe id="trailer-video" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Trailer Modal Styles */
+.trailer-modal {
+    display: none;
+    position: fixed;
+    z-index: 2000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.9);
+    align-items: center;
+    justify-content: center;
+}
+.trailer-modal-content {
+    position: relative;
+    width: 90%;
+    max-width: 800px;
+    background-color: #000;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(229,9,20,0.4);
+    overflow: hidden;
+}
+.trailer-modal-close {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    color: #fff;
+    font-size: 35px;
+    font-weight: bold;
+    cursor: pointer;
+    z-index: 10;
+    transition: color 0.2s ease;
+}
+.trailer-modal-close:hover {
+    color: #E50914;
+}
+.iframe-container {
+    position: relative;
+    width: 100%;
+    padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+    height: 0;
+}
+.iframe-container iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+.detail-header-actions {
+    display: flex;
+    gap: 15px;
+    margin-top: 10px;
+}
+.detail-header-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+</style>
+
+<script>
+function openTrailerModal(url) {
+    const modal = document.getElementById('trailer-modal');
+    const iframe = document.getElementById('trailer-video');
+    if(modal && iframe) {
+        iframe.src = url + "?autoplay=1";
+        modal.style.display = 'flex';
+    }
+}
+function closeTrailerModal(e, force = false) {
+    const modal = document.getElementById('trailer-modal');
+    const iframe = document.getElementById('trailer-video');
+    if(modal && iframe) {
+        if(force || e.target === modal) {
+            iframe.src = "";
+            modal.style.display = 'none';
+        }
+    }
+}
+</script>
+{% endblock %}

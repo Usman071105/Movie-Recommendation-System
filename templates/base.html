@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineMatch - Movie Recommendations</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Local Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar" id="main-navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('index') }}" class="nav-logo">
+                <span class="logo-red">Cine</span>Match
+            </a>
+            
+            <!-- Global Search Form -->
+            <form action="{{ url_for('search') }}" method="GET" class="search-form" id="nav-search-form" onsubmit="return handleSearchSubmit(event)">
+                <div class="search-wrapper">
+                    <select name="category" class="search-category" id="search-category">
+                        <option value="all" {% if category == 'all' or not category %}selected{% endif %}>All</option>
+                        <option value="title" {% if category == 'title' %}selected{% endif %}>Title</option>
+                        <option value="genres" {% if category == 'genres' %}selected{% endif %}>Genre</option>
+                        <option value="cast" {% if category == 'cast' %}selected{% endif %}>Actor</option>
+                        <option value="director" {% if category == 'director' %}selected{% endif %}>Director</option>
+                    </select>
+                    <input 
+                        type="text" 
+                        name="q" 
+                        placeholder="Search movies, genres, cast..." 
+                        class="search-input" 
+                        id="search-input"
+                        value="{{ query or '' }}"
+                        autocomplete="off"
+                    >
+                    <button type="submit" class="search-btn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <!-- Search Autocomplete Suggestions Dropdown -->
+                    <div class="suggestions-dropdown" id="suggestions-dropdown"></div>
+                </div>
+            </form>
+
+            <div class="nav-links">
+                <a href="{{ url_for('index') }}" class="nav-item {% if request.endpoint == 'index' and not search_results %}active{% endif %}">
+                    <i class="fas fa-home"></i> Home
+                </a>
+                
+                {% if current_user %}
+                    <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                        <i class="fas fa-columns"></i> Dashboard
+                    </a>
+                    {% if current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin') }}" class="nav-item {% if request.endpoint == 'admin' %}active{% endif %}">
+                            <i class="fas fa-user-shield"></i> Admin
+                        </a>
+                    {% endif %}
+                    <div class="user-badge-container">
+                        <span class="user-badge">
+                            <i class="fas fa-user-circle"></i> {{ current_user.username }}
+                        </span>
+                        <a href="{{ url_for('logout') }}" class="logout-btn" title="Log Out">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </a>
+                    </div>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="login-btn">
+                        <i class="fas fa-sign-in-alt"></i> Sign In
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container" id="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        <span>{{ message }}</span>
+                        <button class="flash-close" onclick="this.parentElement.remove()">&times;</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Page Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Quick Rating Modal (Shared) -->
+    <div class="rating-modal" id="rating-modal">
+        <div class="rating-modal-content animate-scale-in">
+            <span class="rating-modal-close" onclick="closeQuickRateModal()">&times;</span>
+            <h3 class="rating-modal-title" id="rating-modal-title">Rate Movie</h3>
+            <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 15px;">Cast your vote for this title</p>
+            
+            {% if current_user %}
+                <div class="star-rating" id="quick-star-rating" data-movie-id="">
+                    <span class="star-interactive" data-value="5"><i class="fas fa-star"></i></span>
+                    <span class="star-interactive" data-value="4"><i class="fas fa-star"></i></span>
+                    <span class="star-interactive" data-value="3"><i class="fas fa-star"></i></span>
+                    <span class="star-interactive" data-value="2"><i class="fas fa-star"></i></span>
+                    <span class="star-interactive" data-value="1"><i class="fas fa-star"></i></span>
+                </div>
+                <p class="rating-status-text" id="quick-rating-status-text">Click a star to submit your rating.</p>
+            {% else %}
+                <div class="login-to-rate">
+                    <p style="font-size: 13px; margin-bottom: 15px;">You must be signed in to submit ratings.</p>
+                    <a href="{{ url_for('login') }}" class="btn btn-primary btn-block">Sign In</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-container">
+            <p>&copy; 2026 CineMatch. All Rights Reserved. Built with Flask, Pandas, and Scikit-learn.</p>
+            <div class="footer-socials">
+                <a href="#"><i class="fab fa-facebook-f"></i></a>
+                <a href="#"><i class="fab fa-twitter"></i></a>
+                <a href="#"><i class="fab fa-instagram"></i></a>
+                <a href="#"><i class="fab fa-github"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Main JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+# Implementation Plan - Movie Recommendation System (Netflix Upgrade)
+
+This plan describes the enhancements to elevate CineMatch with 50+ popular movies, real TMDb poster and backdrop assets, and a fully featured Netflix-inspired home page with horizontal scrolling carousels.
+
+---
+
+## User Review Required
+
+> [!IMPORTANT]
+> - We will expand the dataset generator script to output **50+ highly popular movies** with detailed columns: `imdb_rating`, `duration`, `poster_url`, and `banner_url`.
+> - **Real Movie Posters**: We will use official poster paths from TMDb's CDN (`https://image.tmdb.org/t/p/w500/...`) and backdrops (`https://image.tmdb.org/t/p/w1280/...`). These links are stable, load instantly, and give the UI an authentic streaming platform feel.
+> - **Netflix-Style Horizontal Scroll**: Home page sections will be converted to horizontal tracks with navigation buttons (left/right sliders) for smoother browsing on desktop and mobile.
+> - **Card Design & Hover Actions**: Each card will display a poster, title, genre, year, and IMDb badge. On hover, a CSS transition will zoom the card, displaying three utility buttons: "View Details", "Add Rating", and "More Like This".
+
+---
+
+## Database & Model Changes
+
+### CSV Dataset Extensions (`datasets/movies.csv`)
+Columns added:
+- `imdb_rating` (float): Official IMDb score for sorting by "Top Rated".
+- `duration` (string): Runtime, e.g., "148 min".
+- `poster_url` (string): Absolute TMDb link to poster (`/w500`).
+- `banner_url` (string): Absolute TMDb link to backdrop (`/w1280`).
+
+---
+
+## Proposed Changes
+
+### 1. Dataset Generation
+- **[MODIFY] [generate_dataset.py](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/generate_dataset.py)**: Rewrite to compile a rich dictionary of 50+ movies matching the new schema. Populate with official TMDb image paths.
+
+### 2. Recommendation Engine
+- **[MODIFY] [recommendation.py](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/recommendation.py)**: 
+  - Ensure correct parsing of the new `imdb_rating` and `duration` fields.
+  - Retain the TF-IDF and content matching logic.
+
+### 3. Controller Updates
+- **[MODIFY] [app.py](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/app.py)**:
+  - Query and filter categories for home page sections:
+    - *Trending*: Sorted by average user/system rating.
+    - *Top Rated*: Sorted by `imdb_rating`.
+    - *Action, Comedy, Thriller, Sci-Fi*: Grouped by genre strings.
+    - *Recently Added*: Sorted by `release_year` descending.
+  - Return updated movie details to details and dashboard routers.
+
+### 4. Interface Updates (`/templates` and `/static`)
+- **[MODIFY] [index.html](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/templates/index.html)**:
+  - Build Netflix horizontal scroll sections with HTML buttons.
+  - Re-engineer movie card layout to display IMDb badges and the hover card actions.
+- **[MODIFY] [movie_detail.html](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/templates/movie_detail.html)**:
+  - Add a full-width header banner using `banner_url` with dark overlays.
+  - Re-design detail grids to show runtime and ratings.
+- **[MODIFY] [styles.css](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/static/css/styles.css)**:
+  - Netflix-like scroll containers (`flex-nowrap`, `overflow-x-scroll`).
+  - Card hover animations (zoom, scale, button overlay translations).
+  - IMDb badge style overlays.
+  - Full-page detail backdrop aesthetics.
+- **[MODIFY] [main.js](file:///c:/Users/SyedM/OneDrive/Documents/Projects/Movie%20Recommendation%20System/static/js/main.js)**:
+  - Implement slider scroll triggers (left/right click controllers).
+  - Bind card "Add Rating" button directly to the interactive rating modal.
+  - Retain autocomplete suggestion handlers.
+
+---
+
+## Verification Plan
+
+### Automated Checks
+- Run `py generate_dataset.py` and print column counts.
+- Run `py app.py` and inspect background logs for initialization errors.
+
+### Manual Verification
+1. Validate that the homepage loads 50+ movies across 8 category tracks with correct TMDb poster images.
+2. Click slider arrows to check horizontal scroll functionality.
+3. Hover on a movie card, check the animation zoom, and check button overlays.
+4. Click "Add Rating" from the card to check quick rating actions, and "More Like This" to check similarity routing.
+5. Inspect the movie detail page, verifying that the TMDb background banner renders correctly.

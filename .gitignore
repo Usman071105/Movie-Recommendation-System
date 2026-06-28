@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+movies.db
+*.log
+.vscode/
+.idea/
+*.webp
+*.png
+*.txt
+*.txt*
+scratch/
+temp/
